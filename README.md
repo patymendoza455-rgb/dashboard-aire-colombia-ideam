@@ -27,3 +27,13 @@ Sigue estos pasos en tu equipo para reproducir el proyecto localmente:
    ```bash
    git clone [https://github.com/patymendoza455-rgb/dashboard-aire-colombia-ideam.git](https://github.com/patymendoza455-rgb/dashboard-aire-colombia-ideam.git)
    cd dashboard-aire-colombia-ideam
+
+## Información académica
+- **Nombre del estudiante:** Claudia Patricia Mendoza Paez
+- **Curso:** Programación para el Análisis de Datos (Código: 203008069)
+- **Grupo:** 203008069 - 17
+- **Actividad:** Tarea 4 - Comunicación de resultados mediante dashboard interactivo
+- **Tutor:** Marco Fidel Pechene Rodriguez
+- **Escuela:** Escuela de Ciencias Básicas, Tecnología e Ingeniería (ECBTI)
+- **Universidad:** Universidad Nacional Abierta y a Distancia - UNAD
+- **Fecha:** 30 de Noviembre de 2026
