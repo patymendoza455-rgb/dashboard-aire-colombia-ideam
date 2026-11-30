@@ -35,5 +35,5 @@ Sigue estos pasos en tu equipo para reproducir el proyecto localmente:
 - **Actividad:** Tarea 4 - Comunicación de resultados mediante dashboard interactivo
 - **Tutor:** Marco Fidel Pechene Rodriguez
 - **Escuela:** Escuela de Ciencias Básicas, Tecnología e Ingeniería (ECBTI)
-- **Universidad:** Universidad Nacional Abierta y a Distancia - UNAD
+- **Universidad:** Universidad Nacional Abierta y  a Distancia - UNAD
 - **Fecha:** 30 de Noviembre de 2026
