@@ -14,11 +14,12 @@ Contar con un tablero interactivo resulta clave para convertir registros tabular
 
 **Enlace directo a Streamlit Community Cloud:** [https://dashboard-aire-colombia-ideam-nddff8nvbecua6y6jll4tw.streamlit.app](https://dashboard-aire-colombia-ideam-nddff8nvbecua6y6jll4tw.streamlit.app)
 
-## Hallazgos principales del EDA
-- **Cobertura histórica y dimensionalidad:** El dataset reúne 30.665 observaciones y 28 variables correspondientes al periodo 2011–2025, con distintos rangos y unidades según cada variable o contaminante.
-- **Comportamiento temporal y variabilidad:** Las series anuales muestran variaciones a lo largo del periodo analizado y diferencias en la dispersión según la variable, el año y la estación filtrada.
-- **Diferencias territoriales y categóricas:** Los cruces por categorías y ubicaciones evidencian contrastes entre zonas y tipos de estación, evaluados mediante pruebas de independencia ($\alpha = 0.05$) y contrastes visuales, sin asumir causalidad directa a partir de una asociación o porcentaje.
-- **Impacto del escalamiento y valores faltantes:** La presencia de datos ausentes, registros repetidos y escalas heterogéneas exige revisar cuidadosamente el preprocesamiento y la estandarización (`StandardScaler` y `MinMaxScaler`) antes de interpretar comparaciones directas.
+### Hallazgos principales del EDA
+
+* **Cobertura histórica y dimensionalidad:** El conjunto de datos reúne 30.665 observaciones y 28 variables correspondientes al período 2011–2025, con distintos rangos y unidades según cada variable o contaminante; al seleccionar **PM2.5** (`ugm3`) con el criterio de la Tarea 3 se obtienen **3.711 registros** y **393 estaciones únicas** (promedio de **16,84 ugm3**, desviación estándar de **7,04 ugm3** y **58,2 %** con excedencia en el filtro activo).
+* **Comportamiento temporal y variabilidad:** Las series anuales entre 2011 y 2025 muestran variaciones a lo largo del período analizado y diferencias de dispersión según el contaminante, el año y el tipo de estación filtrados, por lo que cada variable debe evaluarse en su propia unidad.
+* **Diferencias territoriales y categóricas:** Los contrastes por tipo de estación (`Fija` e `Indicativa`) y ubicación se evalúan mediante pruebas de independencia Chi-cuadrado ($\alpha = 0,05$) y gráficos comparativos; por ejemplo, en **PM2.5** (`ugm3`) con el filtro activo se observa asociación estadísticamente significativa ($\chi^2 = 95,57$, $gl = 1$, $p = 1,4283 \times 10^{-22}$), sin que ello demuestre causalidad directa a partir del porcentaje o de la prueba de asociación.
+* **Impacto del escalamiento y valores faltantes:** En la base de origen se identifican **13.938 filas repetidas** frente a **30.665 filas** en la base activa, además de valores faltantes y escalas heterogéneas entre variables (`StandardScaler` y `MinMaxScaler`), lo que exige revisar cuidadosamente el preprocesamiento y filtrar por contaminante antes de comparar magnitudes.
 
 ## Instalación y ejecución local
 
