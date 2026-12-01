@@ -519,22 +519,4 @@ if col_anio and col_valor:
     )
     st.line_chart(resumen_tiempo)
 
-notepad README.md
-# Análisis Exploratorio de la Calidad del Aire en Colombia - Promedio Anual (IDEAM)
 
-Aplicación interactiva desarrollada en Streamlit como parte de la tarea 4 para explorar y comunicar los resultados del historial anual de calidad del aire en Colombia (2011–2025), compuesto por 30.665 registros y 28 variables.
-
-## Descripción del proyecto y hallazgos clave
-El dashboard permite consultar el comportamiento histórico de las mediciones de calidad del aire mediante filtros interactivos, validación estadística y una narrativa orientada a audiencias no técnicas acompañada de visualizaciones comparativas y temporales. Los resultados evidencian diferencias marcadas entre tipos de estación y contaminantes, así como variaciones interanuales que justifican focalizar el seguimiento y las medidas preventivas en los puntos y periodos de mayor sensibilidad.
-
-## Estructura del repositorio
-- `app.py`: código principal de la aplicación interactiva en Streamlit.
-- `Calidad_del_Aire_en_Colombia_(Promedio_Anual)_20261118.csv`: conjunto de datos anual de calidad del aire (IDEAM, ~10,4 MB).
-- `requirements.txt`: dependencias de Python requeridas para ejecutar el proyecto.
-- `README.md`: documentación general del repositorio y guía de ejecución.
-
-## Instalación y ejecución local
-1. Instalar las dependencias:
-   ```bash
-   pip install -r requirements.txt
-streamlit run app.py
