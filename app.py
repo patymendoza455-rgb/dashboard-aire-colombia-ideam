@@ -1,126 +1,124 @@
 import matplotlib.pyplot as plt
-
 import numpy as np
-
 import pandas as pd
-
 from scipy import stats
-
 import seaborn as sns
-
 import streamlit as st
 
-
-
 st.set_page_config(
-
     page_title="Calidad del Aire en Colombia — IDEAM",
-
     layout="wide",
-
 )
-
-
 
 st.title(
     "Análisis Exploratorio de la Calidad del Aire en Colombia (Promedio Anual – IDEAM)"
 )
-
-st.caption("Tarea 4 - Comunicación de resultados mediante aplicación interactiva |Calidad_del_Aire_en_Colombia_(Promedio_Anual)_20261118.csv")
-
+st.caption(
+    "Tarea 4 - Comunicación de resultados mediante aplicación interactiva | "
+    "Calidad_del_Aire_en_Colombia_(Promedio_Anual)_20261118.csv"
+)
 
 RUTA_CSV = "Calidad_del_Aire_en_Colombia_(Promedio_Anual)_20261118.csv"
 
-
-
 COLS_NUMERICAS_CON_COMAS = [
-
     "Año",
-
     "Promedio",
-
     "Suma",
-
     "No. de datos",
-
     "Mediana",
-
     "Percentil 98",
-
     "Máximo",
-
     "Mínimo",
-
 ]
 
-
-
+VARIABLES_METEOROLOGICAS = {
+    "temperatura",
+    "presión",
+    "presion",
+    "lluvia",
+    "precipitación",
+    "precipitacion",
+    "humedad",
+    "velocidad del viento",
+    "dirección del viento",
+    "direccion del viento",
+    "radiación solar",
+    "radiacion solar",
+}
 
 
 @st.cache_data
-
 def cargar_datos(ruta: str) -> pd.DataFrame:
-
     df_cargado = pd.read_csv(ruta)
-
     df_cargado.columns = [c.strip() for c in df_cargado.columns]
 
-
-
     for col in COLS_NUMERICAS_CON_COMAS:
-
         if col in df_cargado.columns:
-
             limpia = (
-
                 df_cargado[col]
-
                 .astype(str)
-
                 .str.replace(",", "", regex=False)
-
                 .str.strip()
-
             )
-
             df_cargado[col] = pd.to_numeric(limpia, errors="coerce")
-
-
 
     return df_cargado
 
 
-
-
-
-df = cargar_datos(RUTA_CSV)
-
-st.success(f"Datos cargados correctamente: {df.shape[0]:,} filas y {df.shape[1]} columnas.")
-
-
+df_raw = cargar_datos(RUTA_CSV)
+filas_repetidas_total = int(df_raw.duplicated().sum())
 
 # --- SIDEBAR: FILTROS INTERACTIVOS ---
 st.sidebar.header("Filtros interactivos")
 
-# 1. Variable monitoreada SIN opción "Todas" y con PM2.5 por defecto
-opciones_variable = sorted(df["Variable"].dropna().unique().tolist())
+# Tratamiento de filas repetidas coherente con la Tarea 3
+# Ajusta el valor por defecto según el criterio exacto aplicado en tu notebook de Tarea 3
+criterio_duplicados = st.sidebar.selectbox(
+    "Tratamiento de filas repetidas (criterio Tarea 3)",
+    options=["Conservar como en Tarea 3", "Eliminar duplicados exactos"],
+    index=0,
+    key="sb_criterio_duplicados",
+)
+
+if criterio_duplicados == "Eliminar duplicados exactos":
+    df = df_raw.drop_duplicates().copy()
+else:
+    df = df_raw.copy()
+
+st.sidebar.caption(
+    f"Filas repetidas detectadas en origen: **{filas_repetidas_total:,}** | "
+    f"Base activa: **{len(df):,}** filas y **{df.shape[1]}** columnas."
+)
+
+# 1. Contaminante obligatorio SIN opción "Todas" y con PM2.5 por defecto
+todas_variables = sorted(df["Variable"].dropna().unique().tolist())
+contaminantes_disponibles = [
+    v for v in todas_variables if str(v).strip().lower() not in VARIABLES_METEOROLOGICAS
+]
+opciones_variable = contaminantes_disponibles if contaminantes_disponibles else todas_variables
+
 indice_pm25 = next(
-    (i for i, v in enumerate(opciones_variable) if "pm2.5" in str(v).lower() or "pm25" in str(v).lower()),
+    (
+        i
+        for i, v in enumerate(opciones_variable)
+        if "pm2.5" in str(v).lower() or "pm25" in str(v).lower()
+    ),
     0,
 )
 
 variable_sel = st.sidebar.selectbox(
-    "Variable monitoreada",
+    "Contaminante monitoreado",
     options=opciones_variable,
     index=indice_pm25,
     key="sb_variable_monitoreada",
 )
 
-# Filtrar primero por la variable elegida para no mezclar unidades
 df_var = df[df["Variable"] == variable_sel].copy()
 
-# Detectar unidad de medida de la variable seleccionada
-col_unidad = next((c for c in ["Unidades", "Unidad", "Unidad de medida"] if c in df_var.columns), None)
+col_unidad = next(
+    (c for c in ["Unidades", "Unidad", "Unidad de medida"] if c in df_var.columns),
+    None,
+)
 unidad_sel = (
     str(df_var[col_unidad].dropna().iloc[0]).strip()
     if col_unidad and not df_var[col_unidad].dropna().empty
@@ -128,11 +126,11 @@ unidad_sel = (
 )
 
 st.info(
-    f"**Variable seleccionada:** {variable_sel} | **Unidad:** {unidad_sel} | "
-    f"**Registros disponibles:** {len(df_var):,}"
+    f"**Contaminante seleccionado:** {variable_sel} | **Unidad:** {unidad_sel} | "
+    f"**Registros del contaminante:** {len(df_var):,}"
 )
 
-# 2. Tipo de estación (adaptado a las estaciones disponibles para esa variable)
+# 2. Tipo de estación
 tipos_estacion = sorted(df_var["Tipo de Estación"].dropna().unique().tolist())
 tipos_sel = st.sidebar.multiselect(
     "Tipo de estación",
@@ -141,7 +139,7 @@ tipos_sel = st.sidebar.multiselect(
     key="ms_tipo_estacion",
 )
 
-# 3. Rango de años (adaptado a la variable seleccionada)
+# 3. Rango de años
 anio_min = int(df_var["Año"].min())
 anio_max = int(df_var["Año"].max())
 rango_anios = st.sidebar.slider(
@@ -152,11 +150,11 @@ rango_anios = st.sidebar.slider(
     key="sl_rango_anios",
 )
 
-# 4. Promedio anual máximo (calculado SOLO sobre la variable seleccionada y con su unidad)
+# 4. Límite de promedio anual (en la unidad del contaminante seleccionado)
 prom_min = float(df_var["Promedio"].min())
 prom_max = float(df_var["Promedio"].max())
 prom_limite = st.sidebar.slider(
-    f"Promedio anual máximo ({unidad_sel})",
+    f"Límite máximo de promedio anual ({unidad_sel})",
     min_value=prom_min,
     max_value=prom_max,
     value=prom_max,
@@ -176,303 +174,290 @@ else:
     df_filtrado = df_filtrado.iloc[0:0]
 
 st.sidebar.markdown("---")
-st.sidebar.caption(f"Registros visibles: **{len(df_filtrado):,}** de {len(df_var):,} ({variable_sel})")
+st.sidebar.caption(
+    f"Registros visibles: **{len(df_filtrado):,}** de {len(df_var):,} ({variable_sel})"
+)
 
 # --- SECCIÓN 1: EXPLORACIÓN DE DATOS ---
 st.header("1. Exploración de datos")
 
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Conteo de registros", f"{len(df_filtrado):,}")
+col1.metric("Registros filtrados", f"{len(df_filtrado):,}")
 col2.metric(
-    f"Media ({unidad_sel})",
+    f"Promedio ({unidad_sel})",
     f"{df_filtrado['Promedio'].mean():.2f}" if not df_filtrado.empty else "N/A",
 )
 col3.metric(
     f"Desviación estándar ({unidad_sel})",
     f"{df_filtrado['Promedio'].std():.2f}" if len(df_filtrado) > 1 else "N/A",
 )
-col4.metric("Estaciones únicas", f"{df_filtrado['Estación'].nunique():,}")
-
-st.subheader("Tabla filtrable de registros")
-st.dataframe(df_filtrado, use_container_width=True, height=320)
-
-
-# --- SECCIÓN 2: VISUALIZACIONES ---
-
-st.header("2. Visualizaciones")
-
-
-
-if df_filtrado.empty:
-
-    st.warning("No hay datos con los filtros actuales para dibujar los gráficos.")
-
-else:
-
-    g1, g2, g3 = st.columns(3)
-
-
-
-    with g1:
-
-        st.subheader("Top variables por promedio")
-
-        top_vars = (
-
-            df_filtrado.groupby("Variable", as_index=False)["Promedio"]
-
-            .mean()
-
-            .sort_values("Promedio", ascending=False)
-
-            .head(8)
-
-        )
-
-        fig1, ax1 = plt.subplots(figsize=(5.5, 4))
-
-        sns.barplot(data=top_vars, x="Promedio", y="Variable", hue="Variable", ax=ax1, palette="viridis", legend=False)
-
-        ax1.set_title("Promedio por variable")
-
-        ax1.set_xlabel("Promedio")
-
-        ax1.set_ylabel("Variable")
-
-        st.pyplot(fig1)
-
-        plt.close(fig1)
-
-
-
-    with g2:
-
-        st.subheader("Evolución anual")
-
-        serie_anual = (
-
-            df_filtrado.groupby("Año", as_index=False)["Promedio"]
-
-            .mean()
-
-            .sort_values("Año")
-
-        )
-
-        fig2, ax2 = plt.subplots(figsize=(5.5, 4))
-
-        sns.lineplot(
-
-            data=serie_anual,
-
-            x="Año",
-
-            y="Promedio",
-
-            marker="o",
-
-            ax=ax2,
-
-            color="#1f77b4",
-
-        )
-
-        ax2.set_title("Promedio anual")
-
-        ax2.set_xlabel("Año")
-
-        ax2.set_ylabel("Promedio")
-
-        ax2.grid(True, linestyle="--", alpha=0.4)
-
-        st.pyplot(fig2)
-
-        plt.close(fig2)
-
-
-
-    with g3:
-
-        st.subheader("Distribución por tipo de estación")
-
-        df_box = df_filtrado.dropna(subset=["Tipo de Estación", "Promedio"])
-
-        fig3, ax3 = plt.subplots(figsize=(5.5, 4))
-
-        if not df_box.empty:
-
-            sns.boxplot(
-
-                data=df_box,
-
-                x="Tipo de Estación",
-
-                y="Promedio",
-
-                ax=ax3,
-
-                palette="Set2",
-
-            )
-
-        ax3.set_title("Dispersión por tipo de estación")
-
-        ax3.set_xlabel("Tipo de estación")
-
-        ax3.set_ylabel("Promedio")
-
-        st.pyplot(fig3)
-
-        plt.close(fig3)
-
-
-
-# --- SECCIÓN 3: VALIDACIÓN ESTADÍSTICA ---
-
-st.header("3. Validación estadística")
-
-
-
-df_test = df_filtrado.dropna(subset=["Tipo de Estación"]).copy()
-
-df_test["Tiene_Excedencia"] = df_test["Excedencias limite actual"].fillna(0) > 0
-
-tabla_contingencia = pd.crosstab(
-
-    df_test["Tipo de Estación"], df_test["Tiene_Excedencia"]
-
+col4.metric(
+    "Estaciones únicas",
+    f"{df_filtrado['Estación'].nunique():,}" if "Estación" in df_filtrado.columns else "N/A",
 )
 
+st.subheader("Tabla filtrable de registros")
+st.dataframe(df_filtrado, use_container_width=True, height=300)
 
+# --- SECCIÓN 2: VISUALIZACIONES PRINCIPALES ---
+st.header("2. Visualizaciones esenciales")
 
-if tabla_contingencia.shape == (2, 2):
+col_territorio = next(
+    (
+        c
+        for c in [
+            "Departamento",
+            "Municipio",
+            "Autoridad Ambiental",
+            "Área Metropolitana",
+            "Area Metropolitana",
+        ]
+        if c in df_filtrado.columns and df_filtrado[c].notna().any()
+    ),
+    None,
+)
 
-    chi2_stat, p_val, dof, expected = stats.chi2_contingency(tabla_contingencia)
-
-    st.write(
-
-        f"**Prueba Chi-cuadrado (Tipo de estación vs. Presencia de excedencias):** "
-
-        f"estadístico = `{chi2_stat:.2f}`, gl = `{dof}`, valor p = `{p_val:.4e}`."
-
-    )
-
-    if (expected < 5).any():
-
-        st.caption(
-
-            "Nota: alguna celda tiene frecuencia esperada menor a 5 en el filtro actual; "
-
-            "interpreta el valor p con cautela."
-
-        )
-
-    cats = list(tabla_contingencia.index)
-
-    if p_val < 0.05:
-
-        st.info(
-
-            f"En palabras sencillas: **sí existe una diferencia estadísticamente significativa** "
-
-            f"en la frecuencia de excedencias entre Fija y Indicativa."
-
-        )
-
-    else:
-
-        st.info(
-
-            f"En palabras sencillas: **no se observa una diferencia estadísticamente significativa** "
-
-            f"en la frecuencia de excedencias entre Fija y Indicativa."
-
-        )
-
+if df_filtrado.empty:
+    st.warning("No hay datos con los filtros actuales para dibujar las visualizaciones.")
 else:
+    num_cols_principales = 3 if col_territorio else 2
+    cols_graf = st.columns(num_cols_principales)
 
-    st.info(
+    # 1. Evolución anual del contaminante filtrado
+    with cols_graf[0]:
+        st.subheader("Evolución anual")
+        serie_anual = (
+            df_filtrado.groupby("Año", as_index=False)["Promedio"]
+            .mean()
+            .sort_values("Año")
+        )
+        fig1, ax1 = plt.subplots(figsize=(5.5, 4))
+        sns.lineplot(
+            data=serie_anual,
+            x="Año",
+            y="Promedio",
+            marker="o",
+            ax=ax1,
+            color="#1f77b4",
+        )
+        ax1.set_title(f"{variable_sel}: promedio anual")
+        ax1.set_xlabel("Año")
+        ax1.set_ylabel(f"Promedio ({unidad_sel})")
+        ax1.grid(True, linestyle="--", alpha=0.4)
+        st.pyplot(fig1)
+        plt.close(fig1)
+        st.caption(
+            f"Conclusión: Muestra la variación anual del promedio de {variable_sel} ({unidad_sel}) "
+            f"entre {rango_anios[0]} y {rango_anios[1]} para los filtros seleccionados."
+        )
 
-        "No hay suficientes categorías completas (2x2) en la selección actual para ejecutar "
+    # 2. Porcentaje de excedencias por tipo de estación
+    with cols_graf[1]:
+        st.subheader("% de excedencias por tipo de estación")
+        df_exc = df_filtrado.dropna(subset=["Tipo de Estación"]).copy()
+        if "Excedencias limite actual" in df_exc.columns and not df_exc.empty:
+            df_exc["Tiene_Excedencia"] = df_exc["Excedencias limite actual"].fillna(0) > 0
+            pct_tipo = (
+                df_exc.groupby("Tipo de Estación", as_index=False)["Tiene_Excedencia"]
+                .mean()
+            )
+            pct_tipo["Porcentaje"] = pct_tipo["Tiene_Excedencia"] * 100
 
-        "la prueba Chi-cuadrado."
+            fig2, ax2 = plt.subplots(figsize=(5.5, 4))
+            sns.barplot(
+                data=pct_tipo,
+                x="Tipo de Estación",
+                y="Porcentaje",
+                hue="Tipo de Estación",
+                ax=ax2,
+                palette="Set2",
+                legend=False,
+            )
+            ax2.set_title(f"Excedencias (%) — {variable_sel}")
+            ax2.set_xlabel("Tipo de estación")
+            ax2.set_ylabel("Registros con excedencia (%)")
+            ax2.set_ylim(0, 100)
+            st.pyplot(fig2)
+            plt.close(fig2)
+            st.caption(
+                "Conclusión: Indica el porcentaje de registros con excedencia por tipo de estación; "
+                "una diferencia porcentual o asociación estadística no demuestra causalidad del tipo de estación."
+            )
+        else:
+            st.info("No está disponible la columna de excedencias para este filtro.")
 
+    # 3. Comparación territorial (si existe columna territorial en el dataset)
+    if col_territorio:
+        with cols_graf[2]:
+            st.subheader(f"Comparación por {col_territorio.lower()}")
+            top_terr = (
+                df_filtrado.groupby(col_territorio, as_index=False)["Promedio"]
+                .mean()
+                .sort_values("Promedio", ascending=False)
+                .head(8)
+            )
+            fig3, ax3 = plt.subplots(figsize=(5.5, 4))
+            sns.barplot(
+                data=top_terr,
+                x="Promedio",
+                y=col_territorio,
+                hue=col_territorio,
+                ax=ax3,
+                palette="viridis",
+                legend=False,
+            )
+            ax3.set_title(f"Top {col_territorio} — {variable_sel}")
+            ax3.set_xlabel(f"Promedio ({unidad_sel})")
+            ax3.set_ylabel(col_territorio)
+            st.pyplot(fig3)
+            plt.close(fig3)
+            st.caption(
+                f"Conclusión: Compara el promedio de {variable_sel} ({unidad_sel}) en las principales "
+                f"unidades de {col_territorio.lower()} dentro del filtro actual."
+            )
+
+# --- SECCIÓN 3: VALIDACIÓN ESTADÍSTICA POR CONTAMINANTE ---
+st.header("3. Validación estadística")
+
+df_test = df_filtrado.dropna(subset=["Tipo de Estación"]).copy()
+if "Excedencias limite actual" in df_test.columns and not df_test.empty:
+    df_test["Tiene_Excedencia"] = df_test["Excedencias limite actual"].fillna(0) > 0
+    tabla_contingencia = pd.crosstab(
+        df_test["Tipo de Estación"], df_test["Tiene_Excedencia"]
+    )
+    tabla_pct = (
+        pd.crosstab(
+            df_test["Tipo de Estación"], df_test["Tiene_Excedencia"], normalize="index"
+        )
+        * 100
     )
 
+    st.caption(
+        f"Prueba aplicada sobre **{variable_sel}** ({unidad_sel}) con el filtro activo actual."
+    )
+
+    if True in tabla_pct.columns:
+        resumen_pct = tabla_pct[[True]].rename(columns={True: "% con excedencia"})
+        st.dataframe(resumen_pct.style.format("{:.1f}%"), use_container_width=False)
+
+    if tabla_contingencia.shape == (2, 2):
+        chi2_stat, p_val, dof, expected = stats.chi2_contingency(tabla_contingencia)
+        st.write(
+            f"**Prueba Chi-cuadrado ({variable_sel} — Tipo de estación vs. Presencia de excedencias):** "
+            f"estadístico = `{chi2_stat:.2f}`, gl = `{dof}`, valor p = `{p_val:.4e}`."
+        )
+        if (expected < 5).any():
+            st.caption(
+                "Nota: alguna celda tiene frecuencia esperada menor a 5 en el filtro actual; "
+                "interpreta el valor p con cautela."
+            )
+        if p_val < 0.05:
+            st.info(
+                f"Lectura estadística: para **{variable_sel}** en la selección actual, **existe una asociación "
+                "estadísticamente significativa** entre el tipo de estación y la presencia de excedencias. "
+                "Esto indica relación en los datos filtrados, pero no prueba que el tipo de estación sea la causa."
+            )
+        else:
+            st.info(
+                f"Lectura estadística: para **{variable_sel}** en la selección actual, **no se observa una "
+                "asociación estadísticamente significativa** entre el tipo de estación y la presencia de excedencias."
+            )
+    else:
+        st.info(
+            "No hay suficientes categorías completas (2x2) en la selección actual para ejecutar "
+            "la prueba Chi-cuadrado."
+        )
+else:
+    st.info("No hay datos o columna de excedencias suficientes para la prueba estadística.")
+
+# --- SECCIÓN 4: HALLAZGOS Y NARRATIVA ---
 st.header("4. Hallazgos")
 
-st.markdown("""
-- **Cobertura amplia con fuertes contrastes:** El registro anual reúne un amplio volumen de mediciones en distintas variables y estaciones del país, con valores muy distintos según la magnitud de cada variable o contaminante.
-- **El filtro cambia la lectura del panorama:** Al seleccionar una variable específica (como PM2.5, PM10 u O3) o un rango de años, las métricas y gráficos permiten distinguir comportamientos puntuales que quedan ocultos al mirar todo el conjunto junto.
-- **Importancia del seguimiento continuo:** Revisar cómo cambian los promedios por año y qué estaciones presentan excedentes ayuda a priorizar zonas y períodos donde conviene reforzar el control ambiental.
-""")
+total_visibles = len(df_filtrado)
+prom_visible = df_filtrado["Promedio"].mean() if total_visibles > 0 else np.nan
+pct_exc_global = (
+    (df_filtrado["Excedencias limite actual"].fillna(0) > 0).mean() * 100
+    if ("Excedencias limite actual" in df_filtrado.columns and total_visibles > 0)
+    else np.nan
+)
 
+hallazgo_1 = (
+    f"**Selección sin mezcla de unidades:** Analizar **{variable_sel}** ({unidad_sel}) de forma "
+    "independiente evita promediar variables distintas como contaminantes y mediciones meteorológicas."
+)
+hallazgo_2 = (
+    f"**Cifras del filtro activo:** Se evalúan **{total_visibles:,}** registros entre "
+    f"**{rango_anios[0]} y {rango_anios[1]}**, con promedio de **{prom_visible:.2f} {unidad_sel}**"
+    + (f" y **{pct_exc_global:.1f} %** con excedencia." if pd.notna(pct_exc_global) else ".")
+    if total_visibles > 0
+    else "**Sin registros en el filtro activo:** Ajusta los controles para calcular métricas del subconjunto."
+)
+hallazgo_3 = (
+    "**Cautela en la interpretación:** Las diferencias entre años, territorios o tipos de estación "
+    "deben leerse según los filtros aplicados y la cobertura de cada estación, sin asumir causalidad "
+    "directa a partir de proporciones o pruebas de asociación."
+)
+
+st.markdown(f"- {hallazgo_1}\n- {hallazgo_2}\n- {hallazgo_3}")
 
 st.header("5. Narrativa analítica para audiencia no técnica")
 
-st.markdown("""
+st.markdown(f"""
 #### ¿Qué analicé?
-Se analizó el historial anual de calidad del aire en Colombia recopilado por el IDEAM, compuesto por 30.665 registros y 28 variables que documentan el comportamiento de distintos contaminantes y estaciones de monitoreo a lo largo del territorio nacional entre 2011 y 2025. El objetivo consistió en sintetizar el comportamiento general de los registros e identificar diferencias relevantes al comparar el panorama nacional frente a escenarios específicos por variable o período.
+Se examinaron los registros anuales de calidad del aire del IDEAM (2011–2025; base original de 30.665 filas y 28 columnas), enfocando la lectura en **{variable_sel}** ({unidad_sel}) dentro del rango **{rango_anios[0]}–{rango_anios[1]}** para evitar mezclar variables con distintas magnitudes o unidades.
 
 #### ¿Qué encontré?
-La revisión de los registros evidencia una marcada heterogeneidad en los niveles reportados: determinadas variables y estaciones concentran valores elevados y episodios críticos, mientras que otras permanecen dentro de rangos considerablemente inferiores. Asimismo, el comportamiento varía de manera sustancial según el contaminante seleccionado y el año de observación, existiendo diferencias claras entre los tipos de estación respecto a la frecuencia con la que se registran superaciones o valores atípicos.
+Para **{variable_sel}** ({unidad_sel}), el subconjunto filtrado reúne **{total_visibles:,}** registros con un promedio de **{prom_visible:.2f} {unidad_sel}**""" + (
+    f" y **{pct_exc_global:.1f} %** de registros con excedencia." if pd.notna(pct_exc_global) else "."
+) + """
+La comparación entre años, tipos de estación y unidades territoriales muestra variaciones según el filtro aplicado, por lo que revisar cada contaminante por separado permite distinguir patrones que se diluyen al agrupar variables distintas.
 
 #### ¿Qué significa?
-Evaluar únicamente un promedio agregado a escala nacional puede encubrir problemáticas locales o picos de contaminación ocurridos en zonas y períodos puntuales. Cuando un contaminante o una estación presenta superaciones reiteradas, ello refleja focos específicos de presión ambiental que demandan intervención diferenciada, dado que la exposición al riesgo no se distribuye de forma homogénea en todo el país.
+Un promedio general sin distinguir contaminante ni unidad puede resultar engañoso. Observar cómo se comporta **{variable_sel}** por año, territorio y tipo de estación ayuda a ubicar dónde se concentran los valores más altos en los datos disponibles, recordando que una asociación estadística o un mayor porcentaje en un grupo no establece por sí solo una relación causal.
 
 #### ¿Qué se recomendaría?
-Se recomienda focalizar la vigilancia ambiental y las medidas preventivas en aquellas estaciones, variables y períodos donde se observan los niveles más altos o recurrentes, evitando estrategias uniformes que diluyen los recursos de control. De igual manera, resulta pertinente mantener un seguimiento periódico de la evolución interanual y fortalecer el monitoreo continuo en los puntos de mayor sensibilidad para facilitar respuestas oportunas ante incrementos abruptos.
+Conviene revisar cada contaminante con su unidad y criterio de referencia correspondientes, priorizando el seguimiento en las estaciones, territorios y períodos donde se registren promedios o porcentajes de excedencia más altos dentro del conjunto filtrado, y contrastando estos resultados con información operativa y de cobertura de monitoreo.
 """)
 
-st.subheader("Visualizaciones de apoyo para la toma de decisiones")
+# --- SECCIÓN 6: VISUALIZACIONES DE APOYO (RESPONDIENDO A LOS FILTROS) ---
+with st.expander("Visualizaciones de apoyo (responden a los filtros activos)"):
+    if df_filtrado.empty:
+        st.info("No hay registros filtrados para mostrar gráficos de apoyo.")
+    else:
+        ap1, ap2 = st.columns(2)
 
-cols_numericas = df.select_dtypes(include="number").columns.tolist()
+        with ap1:
+            st.markdown(f"**Dispersión por tipo de estación ({variable_sel})**")
+            df_box_apoyo = df_filtrado.dropna(subset=["Tipo de Estación", "Promedio"])
+            fig_ap1, ax_ap1 = plt.subplots(figsize=(5.5, 3.8))
+            if not df_box_apoyo.empty:
+                sns.boxplot(
+                    data=df_box_apoyo,
+                    x="Tipo de Estación",
+                    y="Promedio",
+                    ax=ax_ap1,
+                    palette="Set2",
+                )
+            ax_ap1.set_title(f"Distribución ({unidad_sel})")
+            ax_ap1.set_xlabel("Tipo de estación")
+            ax_ap1.set_ylabel(f"Promedio ({unidad_sel})")
+            st.pyplot(fig_ap1)
+            plt.close(fig_ap1)
 
-col_valor = next(
-    (c for c in cols_numericas if any(k in c.lower() for k in ["promedio", "valor", "concentracion", "medicion"])),
-    cols_numericas[0] if cols_numericas else None
-)
-
-col_anio = next(
-    (c for c in df.columns if any(k in c.lower() for k in ["ano", "año", "year", "fecha"])),
-    None
-)
-
-# Priorizar columnas categóricas legibles y excluir códigos/IDs
-candidatas_categoria = [
-    c for c in df.select_dtypes(exclude="number").columns.tolist()
-    if c != col_anio and not any(bad in c.lower() for bad in ["codigo", "código", "id", "fecha", "hora"])
-]
-
-palabras_prioridad = ["tipo", "variable", "contaminante", "estacion", "estación", "departamento", "municipio", "ciudad"]
-col_categoria = next(
-    (c for p in palabras_prioridad for c in candidatas_categoria if p in c.lower()),
-    candidatas_categoria[0] if candidatas_categoria else None
-)
-
-# Visualización 1: Comparación por categoría legible
-st.markdown("**Comparación de niveles promedio según categoría de monitoreo**")
-st.caption("Permite identificar qué categoría registra mayores valores promedio en el conjunto de datos.")
-
-if col_categoria and col_valor:
-    resumen_cat = (
-        df.groupby(col_categoria, dropna=True)[col_valor]
-        .mean()
-        .sort_values(ascending=False)
-        .head(10)
-    )
-    st.bar_chart(resumen_cat)
-
-# Visualización 2: Tendencia a lo largo del tiempo
-st.markdown("**Tendencia de las mediciones registradas a lo largo del tiempo**")
-st.caption("Muestra cómo varía el promedio año tras año para detectar aumentos o descensos.")
-
-if col_anio and col_valor:
-    resumen_tiempo = (
-        df.groupby(col_anio, dropna=True)[col_valor]
-        .mean()
-        .sort_index()
-    )
-    st.line_chart(resumen_tiempo)
-
+        with ap2:
+            st.markdown(f"**Distribución de valores filtrados ({variable_sel})**")
+            fig_ap2, ax_ap2 = plt.subplots(figsize=(5.5, 3.8))
+            sns.histplot(
+                data=df_filtrado,
+                x="Promedio",
+                bins=20,
+                kde=True,
+                ax=ax_ap2,
+                color="#2b8cbe",
+            )
+            ax_ap2.set_title(f"Histograma — {variable_sel}")
+            ax_ap2.set_xlabel(f"Promedio ({unidad_sel})")
+            ax_ap2.set_ylabel("Frecuencia")
+            st.pyplot(fig_ap2)
+            plt.close(fig_ap2)
 
