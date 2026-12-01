@@ -12,7 +12,7 @@ Contar con un tablero interactivo resulta clave para convertir registros tabular
 ## Dashboard en funcionamiento
 ![Dashboard de Calidad del Aire en Colombia](captura_dashboard.png)
 
-**Enlace directo a Streamlit Community Cloud:** https://TU-URL-DE-STREAMLIT.streamlit.app
+**Enlace directo a Streamlit Community Cloud:** [https://dashboard-aire-colombia-ideam-nddff8nvbecua6y6jll4tw.streamlit.app](https://dashboard-aire-colombia-ideam-nddff8nvbecua6y6jll4tw.streamlit.app)
 
 ## Hallazgos principales del EDA
 - **Cobertura histórica y dimensionalidad:** El dataset reúne 30.665 observaciones y 28 variables correspondientes al periodo 2011–2025, con alta dispersión entre variables y estaciones de monitoreo.
