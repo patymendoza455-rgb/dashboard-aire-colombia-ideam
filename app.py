@@ -336,7 +336,7 @@ if "Excedencias limite actual" in df_test.columns and not df_test.empty:
         f"Prueba aplicada sobre **{variable_sel}** ({unidad_sel}) con el filtro activo actual."
     )
     if True in tabla_pct.columns:
-        resumen_pct = tabla_pct.loc[:, [True]].rename(columns={True: "% con excedencia"})
+        resumen_pct = tabla_pct.get(True, pd.Series(0.0, index=tabla_pct.index)).to_frame(name="% con excedencia")
     else:
         resumen_pct = tabla_pct.assign(**{"% con excedencia": 0.0})[["% con excedencia"]]
 
