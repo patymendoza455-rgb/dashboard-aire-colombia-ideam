@@ -100,145 +100,101 @@ st.success(f"Datos cargados correctamente: {df.shape[0]:,} filas y {df.shape[1]}
 
 
 # --- SIDEBAR: FILTROS INTERACTIVOS ---
-
 st.sidebar.header("Filtros interactivos")
 
-
-
-opciones_variable = ["Todas"] + sorted(df["Variable"].dropna().unique().tolist())
+# 1. Variable monitoreada SIN opción "Todas" y con PM2.5 por defecto
+opciones_variable = sorted(df["Variable"].dropna().unique().tolist())
+indice_pm25 = next(
+    (i for i, v in enumerate(opciones_variable) if "pm2.5" in str(v).lower() or "pm25" in str(v).lower()),
+    0,
+)
 
 variable_sel = st.sidebar.selectbox(
-
     "Variable monitoreada",
-
-    opciones_variable,
-
+    options=opciones_variable,
+    index=indice_pm25,
     key="sb_variable_monitoreada",
-
 )
 
+# Filtrar primero por la variable elegida para no mezclar unidades
+df_var = df[df["Variable"] == variable_sel].copy()
 
+# Detectar unidad de medida de la variable seleccionada
+col_unidad = next((c for c in ["Unidades", "Unidad", "Unidad de medida"] if c in df_var.columns), None)
+unidad_sel = (
+    str(df_var[col_unidad].dropna().iloc[0]).strip()
+    if col_unidad and not df_var[col_unidad].dropna().empty
+    else "unidad del reporte"
+)
 
-tipos_estacion = sorted(df["Tipo de Estación"].dropna().unique().tolist())
+st.info(
+    f"**Variable seleccionada:** {variable_sel} | **Unidad:** {unidad_sel} | "
+    f"**Registros disponibles:** {len(df_var):,}"
+)
 
+# 2. Tipo de estación (adaptado a las estaciones disponibles para esa variable)
+tipos_estacion = sorted(df_var["Tipo de Estación"].dropna().unique().tolist())
 tipos_sel = st.sidebar.multiselect(
-
     "Tipo de estación",
-
     options=tipos_estacion,
-
     default=tipos_estacion,
-
     key="ms_tipo_estacion",
-
 )
 
-
-
-anio_min = int(df["Año"].min())
-
-anio_max = int(df["Año"].max())
-
+# 3. Rango de años (adaptado a la variable seleccionada)
+anio_min = int(df_var["Año"].min())
+anio_max = int(df_var["Año"].max())
 rango_anios = st.sidebar.slider(
-
     "Rango de años",
-
     min_value=anio_min,
-
     max_value=anio_max,
-
     value=(anio_min, anio_max),
-
     key="sl_rango_anios",
-
 )
 
-
-
-prom_min = float(df["Promedio"].min())
-
-prom_max = float(df["Promedio"].max())
-
+# 4. Promedio anual máximo (calculado SOLO sobre la variable seleccionada y con su unidad)
+prom_min = float(df_var["Promedio"].min())
+prom_max = float(df_var["Promedio"].max())
 prom_limite = st.sidebar.slider(
-
-    "Promedio anual máximo",
-
+    f"Promedio anual máximo ({unidad_sel})",
     min_value=prom_min,
-
     max_value=prom_max,
-
     value=prom_max,
-
     key="sl_prom_limite",
-
 )
 
-
-
-df_filtrado = df[
-
-    (df["Año"] >= rango_anios[0])
-
-    & (df["Año"] <= rango_anios[1])
-
-    & (df["Promedio"] <= prom_limite)
-
+# Aplicar filtros sobre df_var
+df_filtrado = df_var[
+    (df_var["Año"] >= rango_anios[0])
+    & (df_var["Año"] <= rango_anios[1])
+    & (df_var["Promedio"] <= prom_limite)
 ].copy()
 
-
-
-if variable_sel != "Todas":
-
-    df_filtrado = df_filtrado[df_filtrado["Variable"] == variable_sel]
-
-
-
 if tipos_sel:
-
     df_filtrado = df_filtrado[df_filtrado["Tipo de Estación"].isin(tipos_sel)]
-
-
+else:
+    df_filtrado = df_filtrado.iloc[0:0]
 
 st.sidebar.markdown("---")
-
-st.sidebar.caption(f"Registros visibles: **{len(df_filtrado):,}** de {len(df):,}")
-
-
+st.sidebar.caption(f"Registros visibles: **{len(df_filtrado):,}** de {len(df_var):,} ({variable_sel})")
 
 # --- SECCIÓN 1: EXPLORACIÓN DE DATOS ---
-
 st.header("1. Exploración de datos")
 
-
-
 col1, col2, col3, col4 = st.columns(4)
-
 col1.metric("Conteo de registros", f"{len(df_filtrado):,}")
-
 col2.metric(
-
-    "Media (Promedio)",
-
+    f"Media ({unidad_sel})",
     f"{df_filtrado['Promedio'].mean():.2f}" if not df_filtrado.empty else "N/A",
-
 )
-
 col3.metric(
-
-    "Desviación estándar",
-
+    f"Desviación estándar ({unidad_sel})",
     f"{df_filtrado['Promedio'].std():.2f}" if len(df_filtrado) > 1 else "N/A",
-
 )
-
 col4.metric("Estaciones únicas", f"{df_filtrado['Estación'].nunique():,}")
 
-
-
 st.subheader("Tabla filtrable de registros")
-
-st.dataframe(df_filtrado, width="stretch", height=320)
-
+st.dataframe(df_filtrado, use_container_width=True, height=320)
 
 
 # --- SECCIÓN 2: VISUALIZACIONES ---
