@@ -24,13 +24,14 @@ Contar con un tablero interactivo resulta clave para convertir registros tabular
 
 Sigue estos pasos en tu equipo para reproducir el proyecto localmente:
 
-1. **Clonar o descargar el repositorio:**
+**Clonar o descargar el repositorio:**
 
 ```bash
-git clone [https://github.com/patymendoza455-rgb/dashboard-aire-colombia-ideam.git](https://github.com/patymendoza455-rgb/dashboard-aire-colombia-ideam.git)
+git clone https://github.com/patymendoza455-rgb/dashboard-aire-colombia-ideam.git
 cd dashboard-aire-colombia-ideam
 pip install -r requirements.txt
 streamlit run app.py
+```
 
 ## Información académica
 - **Nombre del estudiante:** Claudia Patricia Mendoza Paez
