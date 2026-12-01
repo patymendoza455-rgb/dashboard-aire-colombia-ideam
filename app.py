@@ -329,7 +329,7 @@ if "Excedencias limite actual" in df_test.columns and not df_test.empty:
         pd.crosstab(
             df_test["Tipo de Estación"], df_test["Tiene_Excedencia"], normalize="index"
         )
-        * 100
+* 100
     )
 
     st.caption(
