@@ -336,10 +336,10 @@ if "Excedencias limite actual" in df_test.columns and not df_test.empty:
         f"Prueba aplicada sobre **{variable_sel}** ({unidad_sel}) con el filtro activo actual."
     )
 
-   if True in tabla_pct.columns:
-    resumen_pct = tabla_pct[[True]].rename(columns={True: "% con excedencia"})
-else:
-    resumen_pct = tabla_pct.assign(**{"% con excedencia": 0.0})[["% con excedencia"]]
+  if True in tabla_pct.columns:
+        resumen_pct = tabla_pct[[True]].rename(columns={True: "% con excedencia"})
+    else:
+        resumen_pct = tabla_pct.assign(**{"% con excedencia": 0.0})[["% con excedencia"]]
 
     if tabla_contingencia.shape == (2, 2):
         chi2_stat, p_val, dof, expected = stats.chi2_contingency(tabla_contingencia)
