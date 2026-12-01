@@ -403,15 +403,18 @@ st.markdown(f"- {hallazgo_1}\n- {hallazgo_2}\n- {hallazgo_3}")
 # --- SECCIÓN 5: NARRATIVA ANALÍTICA PARA AUDIENCIA NO TÉCNICA ---
 st.header("5. Narrativa analítica para audiencia no técnica")
 
+detalle_excedencia = (
+    f" y **{pct_exc_global:.1f} %** de registros con excedencia."
+    if pd.notna(pct_exc_global)
+    else "."
+)
+
 st.markdown(f"""
 #### ¿Qué analicé?
 Se examinaron los registros anuales de calidad del aire del IDEAM (2011–2025; base original de 30.665 filas y 28 columnas), enfocando la lectura en **{variable_sel}** ({unidad_sel}) para el rango **{rango_anios[0]}–{rango_anios[1]}** y tratando cada contaminante en su propia unidad.
 
 #### ¿Qué encontré?
-En la selección actual de **{variable_sel}** ({unidad_sel}), se reúnen **{total_visibles:,}** registros con un promedio de **{prom_visible:.2f} {unidad_sel}**""" + (
-    f" y **{pct_exc_global:.1f} %** de registros con excedencia." if pd.notna(pct_exc_global) else "."
-) + """
-Los valores y porcentajes cambian según el contaminante, el rango de años, el límite de promedio y el tipo de estación filtrados, lo que permite observar diferencias sin mezclar variables incompatibles.
+En la selección actual de **{variable_sel}** ({unidad_sel}), se reúnen **{total_visibles:,}** registros con un promedio de **{prom_visible:.2f} {unidad_sel}**{detalle_excedencia} Los valores y porcentajes cambian según el contaminante, el rango de años, el límite de promedio y el tipo de estación filtrados, lo que permite observar diferencias sin mezclar variables incompatibles.
 
 #### ¿Qué significa?
 Mezclar variables con distintas unidades o mirar solo un valor agregado sin filtrar puede distorsionar la lectura de los datos. Revisar **{variable_sel}** con su unidad y los filtros activos permite identificar dónde se concentran mayores promedios o porcentajes de excedencia, sabiendo que una diferencia o asociación estadística no establece por sí sola una relación de causa y efecto.
