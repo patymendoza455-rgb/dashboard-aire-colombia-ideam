@@ -71,10 +71,9 @@ filas_repetidas_total = int(df_raw.duplicated().sum())
 # --- SIDEBAR: FILTROS INTERACTIVOS ---
 st.sidebar.header("Filtros interactivos")
 
-# Tratamiento de filas repetidas coherente con la Tarea 3
-# Ajusta el valor por defecto según el criterio exacto aplicado en tu notebook de Tarea 3
+# Tratamiento de filas repetidas (13.938 en origen): ajusta según tu criterio exacto en Tarea 3
 criterio_duplicados = st.sidebar.selectbox(
-    "Tratamiento de filas repetidas (criterio Tarea 3)",
+    "Filas repetidas (criterio Tarea 3)",
     options=["Conservar como en Tarea 3", "Eliminar duplicados exactos"],
     index=0,
     key="sb_criterio_duplicados",
@@ -86,8 +85,8 @@ else:
     df = df_raw.copy()
 
 st.sidebar.caption(
-    f"Filas repetidas detectadas en origen: **{filas_repetidas_total:,}** | "
-    f"Base activa: **{len(df):,}** filas y **{df.shape[1]}** columnas."
+    f"Filas repetidas en origen: **{filas_repetidas_total:,}** | "
+    f"Filas en base activa: **{len(df):,}** ({df.shape[1]} columnas)."
 )
 
 # 1. Contaminante obligatorio SIN opción "Todas" y con PM2.5 por defecto
@@ -113,6 +112,7 @@ variable_sel = st.sidebar.selectbox(
     key="sb_variable_monitoreada",
 )
 
+# Filtrar primero por el contaminante elegido para no mezclar unidades
 df_var = df[df["Variable"] == variable_sel].copy()
 
 col_unidad = next(
@@ -126,7 +126,7 @@ unidad_sel = (
 )
 
 st.info(
-    f"**Contaminante seleccionado:** {variable_sel} | **Unidad:** {unidad_sel} | "
+    f"**Contaminante activo:** {variable_sel} | **Unidad:** {unidad_sel} | "
     f"**Registros del contaminante:** {len(df_var):,}"
 )
 
@@ -150,11 +150,11 @@ rango_anios = st.sidebar.slider(
     key="sl_rango_anios",
 )
 
-# 4. Límite de promedio anual (en la unidad del contaminante seleccionado)
+# 4. Límite máximo de promedio anual (en la unidad del contaminante seleccionado)
 prom_min = float(df_var["Promedio"].min())
 prom_max = float(df_var["Promedio"].max())
 prom_limite = st.sidebar.slider(
-    f"Límite máximo de promedio anual ({unidad_sel})",
+    f"Límite de promedio anual ({unidad_sel})",
     min_value=prom_min,
     max_value=prom_max,
     value=prom_max,
@@ -175,7 +175,7 @@ else:
 
 st.sidebar.markdown("---")
 st.sidebar.caption(
-    f"Registros visibles: **{len(df_filtrado):,}** de {len(df_var):,} ({variable_sel})"
+    f"Registros filtrados: **{len(df_filtrado):,}** de {len(df_var):,} ({variable_sel})"
 )
 
 # --- SECCIÓN 1: EXPLORACIÓN DE DATOS ---
@@ -199,7 +199,7 @@ col4.metric(
 st.subheader("Tabla filtrable de registros")
 st.dataframe(df_filtrado, use_container_width=True, height=300)
 
-# --- SECCIÓN 2: VISUALIZACIONES PRINCIPALES ---
+# --- SECCIÓN 2: VISUALIZACIONES ESENCIALES ---
 st.header("2. Visualizaciones esenciales")
 
 col_territorio = next(
@@ -223,7 +223,7 @@ else:
     num_cols_principales = 3 if col_territorio else 2
     cols_graf = st.columns(num_cols_principales)
 
-    # 1. Evolución anual del contaminante filtrado
+    # 1. Evolución anual
     with cols_graf[0]:
         st.subheader("Evolución anual")
         serie_anual = (
@@ -247,8 +247,8 @@ else:
         st.pyplot(fig1)
         plt.close(fig1)
         st.caption(
-            f"Conclusión: Muestra la variación anual del promedio de {variable_sel} ({unidad_sel}) "
-            f"entre {rango_anios[0]} y {rango_anios[1]} para los filtros seleccionados."
+            f"Conclusión: Muestra cómo varía el promedio anual de {variable_sel} ({unidad_sel}) "
+            f"entre {rango_anios[0]} y {rango_anios[1]} según los filtros activos."
         )
 
     # 2. Porcentaje de excedencias por tipo de estación
@@ -280,13 +280,13 @@ else:
             st.pyplot(fig2)
             plt.close(fig2)
             st.caption(
-                "Conclusión: Indica el porcentaje de registros con excedencia por tipo de estación; "
-                "una diferencia porcentual o asociación estadística no demuestra causalidad del tipo de estación."
+                "Conclusión: Compara el porcentaje de registros con excedencia por tipo de estación "
+                "para el contaminante filtrado; este porcentaje no demuestra que el tipo de estación sea la causa."
             )
         else:
             st.info("No está disponible la columna de excedencias para este filtro.")
 
-    # 3. Comparación territorial (si existe columna territorial en el dataset)
+    # 3. Comparación territorial (si forma parte del dataset y responde a df_filtrado)
     if col_territorio:
         with cols_graf[2]:
             st.subheader(f"Comparación por {col_territorio.lower()}")
@@ -312,7 +312,7 @@ else:
             st.pyplot(fig3)
             plt.close(fig3)
             st.caption(
-                f"Conclusión: Compara el promedio de {variable_sel} ({unidad_sel}) en las principales "
+                f"Conclusión: Contrasta el promedio de {variable_sel} ({unidad_sel}) en las principales "
                 f"unidades de {col_territorio.lower()} dentro del filtro actual."
             )
 
@@ -355,7 +355,7 @@ if "Excedencias limite actual" in df_test.columns and not df_test.empty:
             st.info(
                 f"Lectura estadística: para **{variable_sel}** en la selección actual, **existe una asociación "
                 "estadísticamente significativa** entre el tipo de estación y la presencia de excedencias. "
-                "Esto indica relación en los datos filtrados, pero no prueba que el tipo de estación sea la causa."
+                "Esto no demuestra que el tipo de estación sea la causa de las excedencias."
             )
         else:
             st.info(
@@ -370,7 +370,7 @@ if "Excedencias limite actual" in df_test.columns and not df_test.empty:
 else:
     st.info("No hay datos o columna de excedencias suficientes para la prueba estadística.")
 
-# --- SECCIÓN 4: HALLAZGOS Y NARRATIVA ---
+# --- SECCIÓN 4: HALLAZGOS ---
 st.header("4. Hallazgos")
 
 total_visibles = len(df_filtrado)
@@ -382,45 +382,46 @@ pct_exc_global = (
 )
 
 hallazgo_1 = (
-    f"**Selección sin mezcla de unidades:** Analizar **{variable_sel}** ({unidad_sel}) de forma "
-    "independiente evita promediar variables distintas como contaminantes y mediciones meteorológicas."
+    f"**Evaluación por contaminante y unidad:** Analizar **{variable_sel}** ({unidad_sel}) por separado "
+    "evita promediar variables de distinta naturaleza o unidad, como contaminantes y mediciones meteorológicas."
 )
 hallazgo_2 = (
-    f"**Cifras del filtro activo:** Se evalúan **{total_visibles:,}** registros entre "
-    f"**{rango_anios[0]} y {rango_anios[1]}**, con promedio de **{prom_visible:.2f} {unidad_sel}**"
+    f"**Cifras del filtro activo:** Se analizan **{total_visibles:,}** registros en el período "
+    f"**{rango_anios[0]}–{rango_anios[1]}**, con un promedio de **{prom_visible:.2f} {unidad_sel}**"
     + (f" y **{pct_exc_global:.1f} %** con excedencia." if pd.notna(pct_exc_global) else ".")
     if total_visibles > 0
-    else "**Sin registros en el filtro activo:** Ajusta los controles para calcular métricas del subconjunto."
+    else "**Sin registros en el filtro activo:** Ajusta los filtros para obtener métricas del subconjunto."
 )
 hallazgo_3 = (
-    "**Cautela en la interpretación:** Las diferencias entre años, territorios o tipos de estación "
-    "deben leerse según los filtros aplicados y la cobertura de cada estación, sin asumir causalidad "
-    "directa a partir de proporciones o pruebas de asociación."
+    "**Alcance de los resultados:** Las diferencias observadas entre años, territorios o tipos de estación "
+    "corresponden al subconjunto filtrado y no prueban causalidad directa a partir del porcentaje o la "
+    "prueba de asociación."
 )
 
 st.markdown(f"- {hallazgo_1}\n- {hallazgo_2}\n- {hallazgo_3}")
 
+# --- SECCIÓN 5: NARRATIVA ANALÍTICA PARA AUDIENCIA NO TÉCNICA ---
 st.header("5. Narrativa analítica para audiencia no técnica")
 
 st.markdown(f"""
 #### ¿Qué analicé?
-Se examinaron los registros anuales de calidad del aire del IDEAM (2011–2025; base original de 30.665 filas y 28 columnas), enfocando la lectura en **{variable_sel}** ({unidad_sel}) dentro del rango **{rango_anios[0]}–{rango_anios[1]}** para evitar mezclar variables con distintas magnitudes o unidades.
+Se examinaron los registros anuales de calidad del aire del IDEAM (2011–2025; base original de 30.665 filas y 28 columnas), enfocando la lectura en **{variable_sel}** ({unidad_sel}) para el rango **{rango_anios[0]}–{rango_anios[1]}** y tratando cada contaminante en su propia unidad.
 
 #### ¿Qué encontré?
-Para **{variable_sel}** ({unidad_sel}), el subconjunto filtrado reúne **{total_visibles:,}** registros con un promedio de **{prom_visible:.2f} {unidad_sel}**""" + (
+En la selección actual de **{variable_sel}** ({unidad_sel}), se reúnen **{total_visibles:,}** registros con un promedio de **{prom_visible:.2f} {unidad_sel}**""" + (
     f" y **{pct_exc_global:.1f} %** de registros con excedencia." if pd.notna(pct_exc_global) else "."
 ) + """
-La comparación entre años, tipos de estación y unidades territoriales muestra variaciones según el filtro aplicado, por lo que revisar cada contaminante por separado permite distinguir patrones que se diluyen al agrupar variables distintas.
+Los valores y porcentajes cambian según el contaminante, el rango de años, el límite de promedio y el tipo de estación filtrados, lo que permite observar diferencias sin mezclar variables incompatibles.
 
 #### ¿Qué significa?
-Un promedio general sin distinguir contaminante ni unidad puede resultar engañoso. Observar cómo se comporta **{variable_sel}** por año, territorio y tipo de estación ayuda a ubicar dónde se concentran los valores más altos en los datos disponibles, recordando que una asociación estadística o un mayor porcentaje en un grupo no establece por sí solo una relación causal.
+Mezclar variables con distintas unidades o mirar solo un valor agregado sin filtrar puede distorsionar la lectura de los datos. Revisar **{variable_sel}** con su unidad y los filtros activos permite identificar dónde se concentran mayores promedios o porcentajes de excedencia, sabiendo que una diferencia o asociación estadística no establece por sí sola una relación de causa y efecto.
 
 #### ¿Qué se recomendaría?
-Conviene revisar cada contaminante con su unidad y criterio de referencia correspondientes, priorizando el seguimiento en las estaciones, territorios y períodos donde se registren promedios o porcentajes de excedencia más altos dentro del conjunto filtrado, y contrastando estos resultados con información operativa y de cobertura de monitoreo.
+Conviene analizar cada contaminante con su unidad y criterio de referencia correspondientes, concentrando la revisión y el seguimiento en las estaciones, territorios o períodos que presenten mayores promedios o porcentajes de excedencia dentro del filtro seleccionado, y complementar esta lectura con información operativa y de cobertura de las estaciones.
 """)
 
-# --- SECCIÓN 6: VISUALIZACIONES DE APOYO (RESPONDIENDO A LOS FILTROS) ---
-with st.expander("Visualizaciones de apoyo (responden a los filtros activos)"):
+# --- SECCIÓN 6: GRÁFICOS DE APOYO (RESPONDIENDO A LOS FILTROS ACTIVOS) ---
+with st.expander("Gráficos de apoyo de la Tarea 3 (responden a los filtros activos)"):
     if df_filtrado.empty:
         st.info("No hay registros filtrados para mostrar gráficos de apoyo.")
     else:
@@ -438,14 +439,14 @@ with st.expander("Visualizaciones de apoyo (responden a los filtros activos)"):
                     ax=ax_ap1,
                     palette="Set2",
                 )
-            ax_ap1.set_title(f"Distribución ({unidad_sel})")
+            ax_ap1.set_title(f"Dispersión ({unidad_sel})")
             ax_ap1.set_xlabel("Tipo de estación")
             ax_ap1.set_ylabel(f"Promedio ({unidad_sel})")
             st.pyplot(fig_ap1)
             plt.close(fig_ap1)
 
         with ap2:
-            st.markdown(f"**Distribución de valores filtrados ({variable_sel})**")
+            st.markdown(f"**Distribución de promedios filtrados ({variable_sel})**")
             fig_ap2, ax_ap2 = plt.subplots(figsize=(5.5, 3.8))
             sns.histplot(
                 data=df_filtrado,
@@ -460,4 +461,3 @@ with st.expander("Visualizaciones de apoyo (responden a los filtros activos)"):
             ax_ap2.set_ylabel("Frecuencia")
             st.pyplot(fig_ap2)
             plt.close(fig_ap2)
-
